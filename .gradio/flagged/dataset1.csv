@@ -1,0 +1,1204 @@
+file,output,timestamp
+.gradio/flagged/file/36909ed27c8b455d00f2/bff_yml.txt,"'# -----------------------------------------------------------------------------
+# This file represents key/value configurations needed by the Application at runtime.
+# Define DEFAULT key/value entries to use in any Server Environment
+#
+# Override Environment specific values in application-{env}.yml file
+# For developer unit testing, override keys in the application-local.yml file
+# -----------------------------------------------------------------------------
+
+# Do not hardcode keys under bff-global-vars in Java code; these variables intended for reuse in other keys defined in this file and extended files
+bff-global-vars:
+  # Defines Store ID at runtime using System Environment Variable if exists, else uses default value
+  store-id: ${STORE_ID:6338}
+  # Defines URL to access On-Premises KONG gateway token authentication when using an external service in that gateway
+  kong-onprem-dev: api-int-hawkeye-dev.carbon.lowes.com
+  kong-onprem-stg: api-int-hawkeye-stg.carbon.lowes.com
+  # NCE means Non-Carbon Environment, using an external service in that gateway for authentication
+  kong-nce-stg: api-int-nce-hawkeye-stg.carbon.lowes.com
+
+global-headers:
+  x-app-source: omniab
+  lce:
+    api:
+      source: stores
+      roles: read,write
+
+
+endpoints:
+  prometheus:
+    sensitive: false
+micronaut:
+  application:
+    name: store-postpurchase-returns-bff
+  caches:
+    auth-delegated-token:
+      expire-after-write: 870s
+    kong-auth-token:
+      expire-after-write: 870s
+    plmp-kong-auth-token:
+      expire-after-write: 870s
+    kong-non-carbon-auth-token:
+      expire-after-write: 870s
+    kong-gcp-auth-token:
+      expire-after-write: 870s
+    auth-ereceipt-token:
+      expire-after-write: 3580s
+    tax-code:
+      expire-after-write: 43200s
+    node-details-cache:
+      expire-after-write: 86400s
+    store-config:
+      test-mode: false
+      expire-after-write: 3600s
+    store-info:
+      expire-after-write: 43200s
+    store-state:
+      expire-after-write: 43200s
+    auth-onprem-token:
+      expire-after-write: 870s
+    auth-delegated-onprem-token:
+      expire-after-write: 870s
+    kong-cde-auth-token:
+      expire-after-write: 870s
+  metrics:
+    binders:
+      web:
+        server:
+          percentiles: ""0.95,0.99""
+        client:
+          percentiles: ""0.95,0.99""
+    export:
+      prometheus:
+        enabled: true
+        descriptions: true
+        step: PT1M
+    enabled: true
+    tags:
+      application: omniab
+    server:
+      slo: 10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s, 10s, 30s
+      request:
+        autotime:
+          enabled: true
+    client:
+      slo: 10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s, 10s, 30s
+      request:
+        autotime:
+          enabled: true
+      streaming: false
+    distribution:
+      percentiles:
+        all: 0.95, 0.99
+  server:
+    thread-selection: AUTO
+    cors:
+      enabled: true
+#      configurations:
+#        /store-postpurchase/store/enablePennyRounding/**:
+#          allowedOrigins:
+#            - ""https://internal-sadc-dev.carbon.lowes.com""
+#          allowedMethods:
+#            - GET
+#            - HEAD
+#            - POST
+#            - OPTIONS
+#          allowedHeaders:
+#            - ""*""
+#          exposedHeaders:
+#            - ""*""
+#          allowCredentials: false
+#          maxAge: 3600
+    port: 8081
+  #eventually remove IO threads.  Currently used for Baymax client
+  executors:
+    io:
+      type: FIXED
+      nThreads: 10
+  netty:
+    event-loops:
+      default:
+        num-threads: 12
+  http:
+    client:
+      pool:
+        enabled: true
+      ssl:
+        insecureTrustAllCertificates: true # to support insecure httpclient in micronaut 3.x
+      read-timeout: 10s
+      connect-timeout: 10s
+      retry:
+        delay: 200ms
+        attempts: 2
+        multiplier: 0
+        reset: 10s
+    logging:
+      server:
+        url: /store/**
+      client:
+        url: /**
+    services:
+      estimate-management-client:
+        pool:
+          enabled: true
+        url: ${ESTIMATE_MANAGEMENT_CLIENT:`https://api-int-hawkeye-stg.carbon.lowes.com`}
+        api:
+          x-lowes-originating-server-hostname: carbon.${bff-global-vars.store-id}.lowes.com
+          x-lowes-uuid: ${random.uuid2}
+      lce-cart-client:
+        pool:
+          enabled: true
+        url: http://cart-comp-svc.cart-ns.svc.cluster.local:6060
+        read-timeout: 10s
+        follow-redirects: false
+        api:
+          version: v4
+      lce-cart-mock-client:
+        pool:
+          enabled: true
+        url: https://internal-sadc-stage.carbon.lowes.com
+        read-timeout: 10s
+        follow-redirects: false
+        api:
+          version: v4
+      lce-checkout-client:
+        pool:
+          enabled: true
+        url: http://checkout-comp-svc.cart-ns.svc.cluster.local:6060
+        read-timeout: 15s
+        follow-redirects: false
+        api:
+          version: v4
+      lce-checkout-mock-client:
+        pool:
+          enabled: true
+        url: https://internal-sadc-stage.carbon.lowes.com
+        read-timeout: 15s
+        follow-redirects: false
+        api:
+          version: v4
+      lce-promotion-client:
+        pool:
+          enabled: true
+        url: http://checkout-comp-svc.cart-ns.svc.cluster.local:6060
+        read-timeout: 15s
+        follow-redirects: false
+      lce-giftcard-activation-client:
+        pool:
+          enabled: true
+        url: http://checkout-comp-svc.cart-ns.svc.cluster.local:6060
+        read-timeout: 40s
+        follow-redirects: false
+
+      # TODO confirm version for Promotion
+      #        api:
+      #          version: v4
+      bifrost-client:
+        pool:
+          enabled: true
+        read-timeout: 2s
+        retry:
+          attempts: 1
+        url: ${BIFROST_CLIENT:`http://itemorchsvc.product-data-movement-ns.svc.cluster.local:8080`}
+        follow-redirects: false
+        api:
+          version: v1-dev
+        channel: stores
+        bifrost-search-item:
+          batch-size: 8
+      bifrost-mock-client:
+        pool:
+          enabled: true
+        read-timeout: 2s
+        retry:
+          attempts: 1
+        url: https://internal-sadc-stage.carbon.lowes.com
+        follow-redirects: false
+        api:
+          version: v1-dev
+        channel: stores
+        bifrost-search-item:
+          batch-size: 8
+      crtv-client:
+        url: https://internal-sadc-stage.carbon.lowes.com
+      ccm-client:
+        pool:
+          enabled: true
+        url: https://talendmrvqa.lowes.com/services/mrv/v1/ereceipt
+        credentials: ${CCM_CLIENT_CREDENTIALS:}
+        survey-template: templates/surveytemplate-us
+        api:
+          accept: application/json
+          connection: close
+          content-type: application/json
+      oauth2-delegated-client:
+        pool:
+          enabled: true
+        url: https://apis-internal-stage.lowes.com
+        clientid: ${OAUTH2_DELEGATED_CLIENT_ID:}
+        clientsecret: ${OAUTH2_DELEGATED_CLIENT_SECRET:}
+        api:
+          x-lowes-uuid: ${random.uuid2}
+      kong-non-carbon-oauth2-client:
+        pool:
+          enabled: true
+        url: https://${bff-global-vars.kong-nce-stg}
+        clientId: ${KONG_NON_CARBON_OAUTH2_CLIENT_ID:}
+        secret: ${KONG_NON_CARBON_OAUTH2_SECRET:}
+      kong-gcp-oauth2-client:
+        pool:
+          enabled: true
+        url: https://apis-internal-stage.lowes.com
+        clientId: ${KONG_GCP_OAUTH2_CLIENT_ID:}
+        secret: ${KONG_GCP_OAUTH2_CLIENT_SECRET:}
+      kong-apigateway-client:
+        pool:
+          enabled: true
+        read-timeout: 20s
+        url: https://${bff-global-vars.kong-onprem-stg}
+        clientId: cf9a28a4c73da884d092398233f648d2
+        secret: 48e7711662d760dd6a70b7897cf1f4e5
+      plmp-kong-apigateway-client:
+        pool:
+          enabled: true
+        read-timeout: 20s
+        url: https://${bff-global-vars.kong-onprem-stg}
+        clientId: ${PLMP_KONG_API_GATEWAY_CLIENT_ID:}
+        secret: ${PLMP_KONG_API_GATEWAY_SECRET:}
+      kong-apigateway-mock-client:
+        pool:
+          enabled: true
+        url: https://internal-sadc-stage.carbon.lowes.com
+        clientId: ${KONG_API_GATEWAY_CLIENT_ID:}
+        secret: ${KONG_API_GATEWAY_SECRET:}
+      item-search-client:
+        pool:
+          enabled: true
+        read-timeout: 5s
+        url: https://apis-internal-stage.lowes.com
+        api:
+          apiversion: v1
+        retry:
+          attempts: 1
+      item-search-mock-client:
+        pool:
+          enabled: true
+        read-timeout: 5s
+        url: https://internal-sadc-stage.carbon.lowes.com
+        api:
+          apiversion: v1
+        retry:
+          attempts: 1
+      eih-client:
+        pool:
+          enabled: true
+        url: https://customerpromise-availability.carbon-stage.gcp.lowes.com
+        api:
+          dark-mode: false
+          x-channel: STORES
+          x-country: US
+          x-client-type: MRV
+          x-lowes-uuid: ${random.uuid2}
+          skip-xdt-stores: ${SKIP_XDT_STORES:0458,0701,1653,1557,2370,6490,6441}
+      product-recommendation-client:
+        pool:
+          enabled: true
+        url: https://apis-internal-stage.lowes.com
+        api:
+          x-lowes-uuid: ${random.uuid2}
+      tesla-client:
+        pool:
+          enabled: true
+        url: https://teslalanding-stage.lowes.com
+        api:
+          x-api-key: ${TESLA_X_API_KEY:}
+          x-api-client: ${TESLA_X_API_CLIENT:}
+          x-api-version: v1
+          x-api-env: preview
+      vendor-client:
+        pool:
+          enabled: true
+        url: https://apis-internal-stage.lowes.com
+        api:
+          x-lowes-uuid: ${random.uuid2}
+      store-info-client:
+        pool:
+          enabled: true
+        url: https://apis-internal-stage.lowes.com
+        api:
+          x-lowes-uuid: ${random.uuid2}
+          storeinfoservices:
+            apiversion: v5
+      dc-lookup-client:
+        pool:
+          enabled: true
+        url: http://apsstopdev.myloweslife.com/
+        base-path: store_ops_nonauth
+        api:
+          x-lowes-uuid: ${random.uuid2}
+      delivery-platform-client:
+        pool:
+          enabled: true
+        url: https://api-int-hawkeye-stg.carbon.lowes.com/
+        read-timeout: 10s
+        retry:
+          delay: 2s
+          attempts: 2
+      wallet-client:
+        pool:
+          enabled: true
+        url: https://apis-internal-stage.lowes.com
+        retry:
+          delay: 2s
+          attempts: 2
+      payment-client:
+        pool:
+          enabled: true
+        read-timeout: 40s
+        url: ${PAYMENT_CLIENT_URL:`http://lowes-payments-svc.lowespay-ns.svc.cluster.local:8080`}
+        follow-redirects: false
+        base-path: ''
+        reversalEnabled: ${PAYMENT_REVERSAL_ENABLED:true}
+        cardReferralEnabled: ${CARD_REFERRAL_ENABLED:true}
+      payment-mock-client:
+        pool:
+          enabled: true
+        read-timeout: 40s
+        url: https://internal-sadc-stage.carbon.lowes.com
+        follow-redirects: false
+        base-path: /postpurchase-wiremock
+      payment-core-client:
+        pool:
+          enabled: true
+        read-timeout: 40s
+        url: ${PAYMENT_CORE_CLIENT_URL:`http://lowespay-core-svc.lowespay-ns.svc.cluster.local:8080`}
+        follow-redirects: false
+        base-path: ''
+        channel: Stores
+      customer-email-client:
+        pool:
+          enabled: true
+        url: https://${bff-global-vars.kong-onprem-stg}
+      invoice-details-client:
+        pool:
+          enabled: true
+        url-prefix: https://isp1
+        url-suffix: lowes.com/fcgi-bin/apps/slzb001?V=2&InvoiceFlag=0
+      genesis-userinfo-client:
+        pool:
+          enabled: true
+        uri-prefix: https://apps
+        uri-suffix: lowes.com/services/userInfo
+      interimdomain-userinfo-client:
+        pool:
+          enabled: true
+        uri-prefix: http://ecas-authentication-svc.ecas-mrv-ns.svc.cluster.local:8080
+        uri-suffix: /auth/v1/users/userInfo
+      genesis-client:
+        pool:
+          enabled: true
+        uri-prefix: https://apps
+        uri-suffix: lowes.com/services
+      genesis-legacy-client:
+        pool:
+          enabled: true
+        uri-prefix: https://isp1
+        uri-suffix: lowes.com/fcgi-bin/apps
+      genesis-print-client:
+        pool:
+          enabled: true
+        uri-prefix: https://isp1
+        uri-suffix: lowes.com/services/pos
+      customer-management-client:
+        pool:
+          enabled: true
+        url: https://apis-internal-stage.lowes.com
+        api:
+          x-lowes-originating-server-hostname: carbon.${bff-global-vars.store-id}.lowes.com
+          region: true
+          customer-type: DIY,PRO
+      loyalty-client:
+        pool:
+          enabled: true
+        url: https://internal.carbon-stage.gcp.lowes.com
+        api:
+          sourceSystem : lso
+      loyalty-enrollment-client:
+        pool:
+          enabled: true
+        url: https://apis-internal-stage.lowes.com
+        api:
+          sourceSystem : lso
+      address-suggestion-client:
+        pool:
+          enabled: true
+        url: https://lwscomsit4.lowes.com
+        api:
+          accept-encoding: gzip, deflate, br
+      address-validation-client:
+        pool:
+          enabled: true
+        url: https://${bff-global-vars.kong-nce-stg}
+        environment: stage
+      tax-exempt-client:
+        pool:
+          enabled: true
+        url: https://api-int-hawkeye-stg.carbon.lowes.com
+        read-timeout: 5s
+        retry:
+          attempts: 1
+      tax-svc-client:
+        pool:
+          enabled: true
+        url: http://cwstaxsvc.salesusetax-ns.svc.cluster.local:8080
+        base-path: /cwstaxsvc
+        read-timeout: 5s
+        retry:
+          attempts: 1
+      keycloak-client:
+        pool:
+          enabled: true
+        uri-host: https://iam1
+        uri-prefix: lowes.com:9443/auth/realms
+        uri-suffix: /protocol/openid-connect/userinfo
+      keycloak-client-store:
+        pool:
+          enabled: true
+        url: https://iam1.${bff-global-vars.store-id}.lowes.com:9443
+        read-timeout: 10s
+        connect-timeout: 5s
+      app-nextgen-behavourial-client:
+        pool:
+          enabled: true
+        url: http://app-nextgen.store-checkout-service-ns.svc.cluster.local:8080
+        follow-redirects: false
+      store-client:
+        pool:
+          enabled: true
+        url: ${STORE_CLIENT:http://ecas-store-svc.ecas-mrv-ns.svc.cluster.local:8080}
+        follow-redirects: false
+      store-config-client:
+        pool:
+          enabled: true
+        url: http://ecas-store-config-svc.ecas-mrv-ns.svc.cluster.local:8080
+        follow-redirects: false
+      edp-client:
+        pool:
+          enabled: true
+        url: https://${bff-global-vars.kong-onprem-stg}
+      unlock-de-activation-client:
+        base-path: /unlock-activation-service
+        pool:
+          enabled: true
+        url: http://project-unlock-activation-service.project-unlock-activation-service-ns.svc.cluster.local:8080
+      #Mock Services
+      mock-bifrost-client:
+        url: http://dkr1.6335.lowes.com:9901
+      mock-ers-client:
+        url: http://dkr1.6335.lowes.com:9902
+      mock-lce-client:
+        url: http://dkr1.6335.lowes.com:9905
+      mock-payment-client:
+        url: http://dkr1.6335.lowes.com:9904
+      mock-invoice-details-client:
+        url: http://dkr1.6335.lowes.com:9903/fcgi-bin/apps/slzb001?V=2&InvoiceFlag=0
+
+      # CA Service Clients
+      lce-ca-cart-client:
+        pool:
+          enabled: true
+        url: http://cart-comp-svc.cart-ns.svc.cluster.local:6060
+        read-timeout: 120s
+        follow-redirects: false
+        api:
+          version: v4
+      soda-client:
+        pool:
+          enabled: true
+        url: http://ecas-legacy-order-svc.ecas-mrv-ns.svc.cluster.local:8080
+        follow-redirects: false
+      ca-customer-management-client:
+        pool:
+          enabled: true
+        url: https://internal-wsdc.carbon.lowes.com
+        follow-redirects: false
+      windss-client:
+        pool:
+          enabled: true
+        url: http://w55030pprdss01:9090
+        read-timeout: 10
+        connect-timeout: 10
+        follow-redirects: false
+      ida-checkout-client:
+        pool:
+          enabled: true
+        url: http://ecas-storeops-svc.ecas-mrv-ns.svc.cluster.local:8080
+        follow-redirects: false
+      ereceipt-oauth-client:
+        pool:
+          enabled: true
+        url: https://login.microsoftonline.com
+        client_id: ${E_RECEIPT_OAUTH_CLIENT_ID:}
+        client_secret: ${E_RECEIPT_OAUTH_CLIENT_SECRET:}
+        username: ${E_RECEIPT_OAUTH_USERNAME:}
+        password: ${E_RECEIPT_OAUTH_PASSWORD:}
+        grant_type: password
+        resource: ${E_RECEIPT_OAUTH_RESOURCE:}
+      ereceipt-operations-client:
+        pool:
+          enabled: true
+        url: https://ereceipt-apis-ppr.rona.ca
+        url-path: /perf/e-receipts
+        subscription_key: ${E_RECEIPT_OPERATIONS_SUBSCRIPTION_KEY:}
+      promo-eligibility-client:
+        pool:
+          enabled: true
+        url: http://promotions-eligibility-service.promo-ns.svc.cluster.local:8080
+        follow-redirects: false
+        api:
+          version: v1
+      ida-tax-client:
+        pool:
+          enabled: true
+        url: http://ecas-tax-svc.ecas-mrv-ns.svc.cluster.local:8080
+        follow-redirects: false
+      plmp-printer-client:
+        pool:
+          enabled: true
+        url: https://internal-sadc-stage.carbon.lowes.com
+      plmp-printer-fallback-client:
+        pool:
+          enabled: true
+        url: https://dkr1.${bff-global-vars.store-id}.lowes.com
+      store-locker-client:
+        pool:
+          enabled: true
+        url: http://store-locker-service.store-locker-service-ns.svc.cluster.local:9001
+      hermes-client:
+        pool:
+          enabled: true
+        url: http://hermes-producer.hermes-ns.svc.cluster.local:8080
+        caller-service: bffstoressisms
+        email-service: bffstoressiemail
+      lqs-client:
+        pool:
+          enabled: true
+        url: https://${bff-global-vars.kong-onprem-stg}
+        base-path: /lce-cqs-svc/quotes
+      esig-client:
+        pool:
+          enabled: true
+        url: https://internal-sadc-stage.carbon.lowes.com
+        read-timeout: 20s
+        api:
+          trace-id: ${random.uuid2}
+          key: ${ESIG_CLIENT_API_KEY:}
+      isdm-client:
+        pool:
+          enabled: true
+        url: https://internal-sadc-stage.carbon.lowes.com
+        read-timeout: 20s
+        connect-timeout: 20s
+        api:
+          trace-id: ${random.uuid2}
+          key: ${ISDM_CLIENT_API_KEY:}
+          authorization: Basic ${ISDM_AUTHORIZATION:}
+      eor-client:
+        pool:
+          enabled: true
+        url: https://internal-sadc-stage.carbon.lowes.com
+        read-timeout: 30s
+        orderLookUp: /sb-eor-order-service/v1/getOrderDetails{?enterpriseOrderDetailsRequestParams*}
+        orderListLookUp: /sb-eor-order-service/v1/getOrderList
+        retry:
+          delay: 40ms
+          attempts: 2
+        api:
+          x-lowes-uuid: ${random.uuid2}
+      eor-mock-client:
+        pool:
+          enabled: true
+        url: https://internal-sadc-stage.carbon.lowes.com
+        read-timeout: 30s
+        orderLookUp: /sb-eor-order-service/v1/getOrderDetails{?enterpriseOrderDetailsRequestParams*}
+        orderListLookUp: /sb-eor-order-service/v1/getOrderList
+        retry:
+          delay: 40ms
+          attempts: 2
+        api:
+          x-lowes-uuid: ${random.uuid2}
+      lce-gcp-cart-client:
+        url: https://apis-internal-stage.lowes.com
+      lce-gcp-cart-mock-client:
+        url: https://internal-sadc-stage.carbon.lowes.com
+      ers-client:
+        url: https://internal-sadc-stage.carbon.lowes.com
+      ers-mock-client:
+        url: https://internal-sadc-stage.carbon.lowes.com
+      oauth2-client:
+        pool:
+          enabled: true
+        url: https://api-preprod.lowes.com
+        clientid: ${OAUTH2_CLIENT_ID:}
+        clientsecret: ${OAUTH2_CLIENT_SECRET:}
+      item-search-onprem-client:
+        url: ${ITEM_SEARCH_ON_PREM_CLIENT:`https://api-preprod.lowes.com`}
+        read-timeout: 30s
+        search-uri: ${SEARCH_URI_SUFFIX:/v1/items-search/items}
+        retry:
+          delay: 2s
+          attempts: 2
+        api:
+          x-lowes-originating-server-hostname: carbon.${bff-global-vars.store-id}.lowes.com
+          apiversion: v1
+          channelType: OMNIA
+          x-lowes-uuid: ${random.uuid2}
+          region: true
+          site: ${ITEM_SEARCH_SITE:LOWES}
+          includeMSH: ${INCLUDE_MSH:true}
+      oauth2-delegated-onprem-client:
+        url: https://apis-internal-stage.lowes.com
+        clientid: ${KONG_GCP_OAUTH2_CLIENT_ID:}
+        clientsecret: ${KONG_GCP_OAUTH2_CLIENT_SECRET:}
+        api:
+          x-lowes-uuid: ${random.uuid2}
+      get-node-details-client:
+        url: https://internal-sadc-stage.carbon.lowes.com
+      epg-client:
+        url: https://apis-cde-stage.lowes.com
+      kong-cde-oauth2-client:
+        url: https://apis-cde-stage.lowes.com
+        clientId: 1823b3f59f52d929293e7c964975bf0c
+        clientSecret: f4ec060d9cefa92106d1e76a7543d8cc
+        api:
+          x-lowes-uuid: ${random.uuid}
+      carbon-store-client:
+        url: https://apis-internal-stage.lowes.com
+  save-recall:
+    isEstimateSaveRecallAllowed: true
+  router:
+    versioning:
+      enabled: true
+      header:
+        enabled: true
+        names:
+          - 'x-api-version'
+      default-version: v1
+      current-version: v1
+    static-resources:
+      swagger:
+        paths: classpath:META-INF/swagger,classpath:META-INF/swagger-security
+        mapping: /swagger/**
+      redoc:
+        paths: classpath:META-INF/swagger/views/redoc,classpath:META-INF/swagger-security/views/redoc
+        mapping: /redoc/**
+      rapidoc:
+        paths: classpath:META-INF/swagger/views/rapidoc,classpath:META-INF/swagger-security/views/rapidoc
+        mapping: /rapidoc/**
+      swagger-ui:
+        paths: classpath:META-INF/swagger/views/swagger-ui,classpath:META-INF/swagger-security/views/swagger-ui
+        mapping: /swagger-ui/**
+
+  security:
+    enabled: true
+    intercept-url-map:
+      - pattern: /swagger/**
+        access:
+          - isAnonymous()
+      - pattern: /swagger-ui/**
+        access:
+          - isAnonymous()
+      - pattern: /rapidoc/**
+        access:
+          - isAnonymous()
+      - pattern: /redoc/**
+        access:
+          - isAnonymous()
+      - pattern: /prometheus/**
+        access:
+          - isAnonymous()
+      - pattern: /store/enablePennyRounding/**
+        access:
+          - isAnonymous()
+        security: false
+  #end:security[]
+  api-response:
+    merged: false
+
+  lPPReference:
+    bffLppReference: false
+
+  tenant:
+    region: ${TENANT_REGION:US}
+
+  taxExempt:
+    autoTaxExemptEnabled: ${AUTO_TAX_EXEMPT_ENABLED:false}
+
+  employeeDiscount:
+    employeeDiscountEnabled: ${EMPLOYEE_DISCOUNT_ENABLED:false}
+
+  controlReport:
+    recordCount: ${CONTROL_REPORT_RECORD_COUNT:80}
+    mail:
+      username: ${CONTROL_REPORT_MAIL_USERNAME:srv_myredvest_mail@rona.ca}
+      password: ${CONTROL_REPORT_MAIL_PASSWORD}
+      smtp:
+        host: smtp.office365.com
+        port: 587
+        auth: true
+        starttls:
+          enabled: true
+  codec:
+    json:
+      additional-types:
+        - text/html
+
+
+validation:
+  # Enables Filter validation of mandatory HTTP Headers
+  filters-enabled: true
+
+# Disable tracing in test like setting the server port to -1
+tracing:
+  response-body:
+    enabled: true
+  zipkin:
+    enabled: true
+    sampler:
+      probability: 0.01 #This should be set to remote or set to less than 1 in production. 1 means 100%
+#end:jaeger[]
+jackson:
+  mapper:
+    accept-case-insensitive-enums: true
+  serialization:
+    write-dates-as-timestamps: false
+  deserialization:
+    use-big-integer-for-ints: true
+    read-unknown-enum-values-using-default-value: true
+  generator:
+    write-bigdecimal-as-plain: true
+
+lowes:
+  store:
+    canada:
+      appNextGenAuthToken: ${APP_NEXT_GEN_AUTH_TOKEN:}
+      taxNumber: 103039624
+      salesTaxNumber: 1001939455
+      promoAmount: $1,000
+      manager: ECAS_GENERAL_PO
+      limited: ECAS_LIMITED_PO
+      update: ECAS_UPDATE_CART
+      soda:
+        whitelistedStoreId: ${SODA_LOOKUP_STORE:}
+    serverResponseTime: 1000
+    clientResponseTime: 1000
+    storeId: ${bff-global-vars.store-id}
+    storeRegion: ${STORE_REGION:US}
+    storeNumLength: 4
+
+flags:
+  allowmixedloadtype: ${FLAG_ALLOW_MIXED_LOAD_TYPE:false}
+  allowconfigurableitemcheck: ${FLAG_ALLOW_CONFIGURABLE_ITEM_CHECK:false}
+  cartflip: ${FLAG_CART_FLIP:true}
+  cartflipmixedcart: ${FLAG_CART_FLIP_MIXED_CART:true}
+  manageroverrideforqtyupdate: ${FLAG_MANAGER_OVERRIDE_FOR_QTY_UPDATE:false}
+  cartflipdamagedandclearance: ${FLAG_CART_FLIP_DAMAGED_AND_CLEARANCE:true}
+  cartflipsimpleinstall: ${FLAG_CART_FLIP_SIMPLE_INSTALL:true}
+  cartflipsimpleinstallpresent: ${FLAG_CART_FLIP_SIMPLE_INSTALL_PRESENT:false}
+  cartfliponclienterror: ${FLAG_CART_FLIP_ON_ERROR:true}
+  cartfliponclienterrorupdateitem: ${FLAG_CART_FLIP_ON_ERROR_UPDATE_ITEM:true}
+  cartfliponclienterroradditemnotallowed: false
+  cartfliponclienterrorupdateitemnotallowed: false
+  enablemqtteventpublish: ${MQTT_EVENT_PUBLISH_ENABLED:false}
+  cartgigplallowed: ${FLAG_CART_GIG_PL_ALLOWED:false}
+  enablebxgyproration: false
+  enabledetailfeescan: false
+  keycloakuserinfo: ${KEYCLOAK_USER_INFO_ENABLED:false}
+  simpleinstalldishwasherflip: ${SIMPLE_INSTALL_DISH_WASHER_FLIP:false}
+  skiprecallcartbifrostcall: true
+  manageroverrideforsourcingupdate: ${MANAGER_OVERRIDE_FOR_SOURCING_UPDATE:false}
+  globalsharedcartenabled: false
+  enableflooringquote: false
+  enableparadigmtypetwoquote: false
+  enableparadigmtypeonequote: false
+  enableisstquote: false
+  cartfliponinventoryissue: false
+  enableresaleitem: false
+  projectkeyreceiptactivation: false
+  projectkeyreceiptpostactivation: false
+  mlcdecommissionoverride: false
+  silaborcategorycodes: ""3,6""
+  # Not a Baymax flag
+  enableFraudCheck: ${LPAY_FRAUD_ENABLED:true}
+  enablePaymentLevelPO: true
+  notSupportedEstimateProducers:
+    - STORES_GENESIS
+  reserveInventory: ${FLAG_RESERVE_INVENTORY:true}
+  lastFourValidationEnabled: ${LAST_FOUR_VALIDATION_ENABLED:false}
+  allowDuplicatePaymentsFlag: ${ALLOW_DUPLICATE_PAYMENTS:true}
+  consolidateCashPaymentsFlag: ${CONSOLIDATE_CASH_PAYMENTS:true}
+  enableJournal: ${JOURNAL_ENABLED:false}
+
+svs-giftcard:
+  amount-limit:
+    requires-manager-override: 700
+    ca-requires-manager-override: 500
+    min: 5
+    max: 2000
+    purchase-max: 10000
+  reason-codes:
+    replace-gc:
+      - LPY-0001
+
+vendor-giftcard:
+  amount-limit:
+    requires-manager-override: 475
+    purchase-max: 3500
+  reason-codes:
+    replace-gc:
+      - LPY-0001
+
+# SSI configurations
+storeSecurity:
+  iam:
+    jwks:
+      uri-host: ${IAM_HOST:`https://iam1`}
+      uri-prefix: ${IAM_PREFIX:`lowes.com:9443/auth/realms`}
+      uri-suffix: ${IAM_URI_SUFFIX:`/protocol/openid-connect/certs`}
+      store: 6338
+      reload:
+        scheduler:
+          fixed:
+            delay: ${IAM_RELOAD_SCHEDULER_FIXED_DELAY:60m}
+          initial:
+            delay: ${IAM_RELOAD_SCHEDULER_INITIAL_DELAY:30m}
+
+    siteminder:
+      uri-prefix: https://qalius.myloweslife.com/affwebservices/CASSO/oidc/orchestrator_dev/
+      jwks-uri-sufix: jwks
+      introspect-uri-sufix: introspect
+
+    # ForgeRock is explicitly disabled
+    forgerock:
+      uri-prefix: https://stagessologin.myloweslife.com:443/access/oauth2/realms/root/realms/lowes/
+      jwks-uri-suffix: connect/jwk_uri
+      introspect-uri-suffix: introspect
+      userinfo-uri-suffix: userinfo
+      enabled: true
+
+  roles:
+    default:
+      TSTMRV:
+        role: STORE_MRV_DEFAULT
+  #      pricing:
+  #        role: STORE_PRICING
+  storeId:
+    padding:
+      format: ${STORE_ID_PADDING_FORMAT:0000}
+
+
+jobCodes:
+  defaultJobCodes:
+    SM0066: 'J'
+    SM0068: 'J'
+    SH0231: 'J'
+    SH0238: 'J'
+    SH0239: 'J'
+
+# antitheft/api/stores/{storeId}/{registerId}/{pi}[]
+antitheft:
+  api:
+    attempts: 2
+    connectTimeoutSeconds: 5
+    readTimeoutSeconds: 300
+    path: '/activate/serial'
+    stores:
+      6335:
+        default:
+          - 'http://reg27.7998.lowes.com:8000'
+          - 'http://reg28.7998.lowes.com:8000'
+          - 'http://attool1.7998.lowes.com:8000'
+          - 'http://attool2.7998.lowes.com:8000'
+          - 'http://attool3.7998.lowes.com:8000'
+          - 'http://attool4.7998.lowes.com:8000'
+          - 'http://attool5.7998.lowes.com:8000'
+          - 'http://attool6.7998.lowes.com:8000'
+          - 'http://attool7.7998.lowes.com:8000'
+          - 'http://attool8.7998.lowes.com:8000'
+          - 'http://attool9.7998.lowes.com:8000'
+          - 'http://attool10.7998.lowes.com:8000'
+      2750:
+        #registers 1-3 (pro): 4-6-7-2-8
+        reg1:
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        reg2:
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        reg3:
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        # registers 8-9 (front): 7-6-4-2-8
+        reg8:
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        reg9:
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        # registers 10-11 (front): 6-7-4-2-8
+        reg10:
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        reg11:
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        # registers 12-13 (front): 8-6-7-4-2
+        reg12:
+          - 'http://attool8.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+        reg13:
+          - 'http://attool8.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+        # registers 19-22 (garden): 2-6-7-4-8
+        reg19:
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        reg20:
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        reg21:
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        reg22:
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+        # tbd registers 4,34 (appliances)
+        # tbd registers 48,62 (home decor)
+        # tbd registers 49,50 (flooring)
+        # tbd registers 26,28 (millwork)
+        # default: 6-7-4-2-8
+        default:
+          - 'http://attool6.{storeId}.lowes.com:8000'
+          - 'http://attool7.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+          - 'http://attool2.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+      default:
+        default:
+          - 'http://attool3.{storeId}.lowes.com:8000'
+          - 'http://attool5.{storeId}.lowes.com:8000'
+          - 'http://attool9.{storeId}.lowes.com:8000'
+          - 'http://attool8.{storeId}.lowes.com:8000'
+          - 'http://attool4.{storeId}.lowes.com:8000'
+
+roles:
+  path: 'classpath:'
+
+# defines static reference information
+ref-data:
+  #  this is the list of states for fraud verification
+  stateCodeList: [ CA,DC,DE,GA,KS,MA,MD,MN,NJ,NV,NY,OH,OR,PA,RI,WI ]
+  # MPF = MarketPlace Facilitator states: States that allow InstaCart to pay tax through their accounting instead of Lowes
+  MPFallowedStateCodeList: [ AL,AR,AZ,CO,CT,DC,GA,HI,IA,ID,IL,IN,KY,MA,ME,MI,MS,NC,ND,NE,NM,NY,OH,PA,RI,SC,SD,UT,VT,WA,WI,WV ]
+  #LCE Error Codes not to Cart flip from BFF
+  noCartFlipLCEErrorCodes: CRT-4015
+
+  christmas-tree: 93436,93446,93438,93469,93445,300235,93449,95063,46742,93437,184702,
+    821266,93448,96195,1556883,94535,95065,9740,95064,132584,697128,212657
+  christmas-tree-assortment: 12044
+
+change-for-charity:
+  # defines constants for Change for Charity Alert
+  # The flag to enable change for charity configuration
+  flag: true
+  # start date(5th February 2024 10am GMT) for new charity in epoch seconds
+  target-epoch-for-new-charity: 1707127200
+  charity:
+    # The message that will be displayed in the change for charity alert
+    message: Does the customer want to donate the $.%02d to support the %s?
+    # The name of the charity that the customer will be donating to
+    name: USO
+    # Global identifier for charity item, unit price must be $0.01
+    omni-item-id: 5004894347
+  new-charity:
+    # The message that will be displayed in the change for charity alert
+    message: Does the customer want to donate the $.%02d to support %s?
+    # The name of the charity that the customer will be donating to
+    name: Rebuilding Together
+    # Global identifier for charity item, unit price must be $0.01
+    omni-item-id: 5014103311
+
+baymax:
+  app-id: 1676047915121
+  base-url: https://internal.carbon.gcp.lowes.com/baymax
+  env: stage
+  polling-interval: 870
+  blocking-timeout: 10
+
+instaCart:
+  temsId: 500849633
+
+progLeasing:
+  temsId: 500005009
+  merchantId: 79101
+  # States in this lease to not allow Lease to Own based on where the items are picked up
+  statesThatProhibitLease: [ NJ, MN, VT, WI, WY ]
+  # Leased Carts in these states cannot contain a Lowes Protection Plan or Extended Protection Plan
+  statesThatProhibitEppInLease: [ CA,IN,NY ]
+  minAmount: 145
+
+my-lowes-card:
+  depreciation-date: ""2024-01-10T09:00:00Z""
+  obsolete-date: ""2024-03-07T09:00:00Z""
+
+
+dsm:
+  code: 364
+
+simple-install:
+  permit-code-list:
+    store:
+      - 0042
+      - 0052
+      - 0089
+      - 0203
+      - 0207
+      - 0411
+      - 0653
+      - 0715
+      - 0731
+      - 0764
+      - 0780
+      - 0781
+      - 1055
+      - 1057
+      - 1144
+      - 1162
+      - 1200
+      - 1503
+      - 1538
+      - 1577
+      - 1660
+      - 1833
+      - 1852
+      - 1870
+      - 1873
+      - 1909
+      - 1955
+      - 1966
+      - 1971
+      - 1979
+      - 2219
+      - 2247
+      - 2300
+      - 2313
+      - 2315
+      - 2382
+      - 2391
+      - 2411
+      - 2417
+      - 2451
+      - 2465
+      - 2627
+      - 2628
+      - 3051
+      - 3154
+      - 3256
+      - 3314
+      - 0080
+      - 0303
+      - 0435
+      - 0438
+      - 0636
+      - 0661
+      - 0698
+      - 0753
+      - 2405
+
+project:
+  scan:
+    allowed:
+      quote-type-list: CMC,FLOORING,PARADIGM_LABOR,PARADIGM_TYPE2
+      barcode-type-list: EMPLOYEE_DISCOUNT_CARD,MY_LOWES,PRO_ID_QR_CODE,WALLET_QR_CODE,PROMO
+
+deploy:
+  env: ${DEPLOY_ENV:`store`}
+
+
+enterprise-returns-service:
+  url: /enterprise-returns-service/ers
+
+xdt:
+  store: 6594
+rental-hub-stores: 3132
+
+kafka:
+  bootstrap:
+    servers: kite-bootstrap-ent-ltm-stg.lowes.com:9094
+  ssl:
+    truststore:
+      location: ${TRUSTSTORE_JKS:}
+      password: ${TRUSTSTORE_PASSWORD:}
+      type: PKCS12
+  security:
+    protocol: SASL_SSL
+  sasl:
+    mechanism: SCRAM-SHA-512
+    jaas:
+      config: >-
+        org.apache.kafka.common.security.scram.ScramLoginModule required
+        username=""${KAFKA_USER:}""
+        password=""${KAFKA_PASSWORD:}"";
+  producers:
+    email-client:
+      acks: all
+      properties:
+        retries: 2
+        enable.idempotence: true
+        linger.ms: 20
+        compression.type: snappy
+        batch.size: 32768
+  health:
+    enabled: false
+genesisSunset:
+  enabled: true
+",2026-04-19 15:45:29.638112

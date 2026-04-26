@@ -5,6 +5,7 @@ __pycache__/
 
 # C extensions
 *.so
+venv_rag_project/*
 
 # Distribution / packaging
 .Python
