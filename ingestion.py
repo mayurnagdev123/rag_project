@@ -13,11 +13,11 @@ def process_text_and_store_in_chroma(text):
     return f"Vector store created with {vector_store._collection.count()} documents for {len(chunks)} chunks"
 
 def create_chunks_from_text(text):
-    chunk_size = 500
-    chunk_overlap = 100
+    chunk_size = 500 #todo this should be decided based on the length of the documents and the model's context window
+    chunk_overlap = 100 #todo this should be decided based on the length of the documents and the model's context window
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
     doc = Document(page_content=text)
-    return text_splitter.split_documents([doc])
+    return text_splitter.split_documents([doc]) #because split_documents expects a list of documents
 
 def create_vector_store_from_chunks(chunks):
     embeddings = get_embeddings()

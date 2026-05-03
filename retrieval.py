@@ -13,7 +13,7 @@ def retrieve_documents_with_score(existing_vector_store, query, k):
     documents = existing_vector_store.similarity_search_with_score(query=query, k=k)
     print(f"Retrieved {len(documents)} documents")
     for doc, score in documents:
-       print(f"Document: {doc.page_content}\nScore: {score}\n")
+       print(f"Document ID: {doc.id} | Document: {doc.page_content}\nScore: {score}\n")
     return documents
 
 

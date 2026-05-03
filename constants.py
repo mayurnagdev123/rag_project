@@ -25,3 +25,6 @@ Here is the context:\n\n
 {context}
 """
 
+MAX_SIMILARITY_THRESHOLD = 1.5
+TOP_K_AFTER_RERANKING = 5
+

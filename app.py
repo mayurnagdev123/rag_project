@@ -1,8 +1,8 @@
 import gradio as gr
 from pypdf import PdfReader
 from ingestion import process_text_and_store_in_chroma
-from llm_call import callLlm
-from rerank import call_llm_for_reranking
+from llm_call import call_llm
+from rerank import call_llm_for_reranking, get_content_from_reranked_documents
 from retrieval import extract_documents_from_vectorstore
 
 def read_pdf(file):
@@ -22,10 +22,10 @@ def extract_text_from_file(file):
 
     if file is not None:
         if file_extension == 'pdf':
-            contents = read_pdf(file.name)
+            contents = read_pdf(file.name) #todo handle pdf reading exception here
         else:
             with open(file, 'r') as f:
-                contents = f.read()
+                contents = f.read() #todo handle txt file reading exception here 
         return contents
     return "No file uploaded"
 
@@ -35,14 +35,14 @@ def process_file(file):
     result = process_text_and_store_in_chroma(contents)
     return result
 
-def retrieve_from_chroma(query):
-    print(f"will retrieve for query: {query}")
-    relevant_docs_from_vectorstore = extract_documents_from_vectorstore(query)
-    reranked_docs = call_llm_for_reranking(query, relevant_docs_from_vectorstore)
-    final_text_content_for_llm = getContextOfRerankedDocuments(reranked_docs)
-    if(final_text_content_for_llm == "" or final_text_content_for_llm == None):
-        return "Nothing relevant found"
-    llm_response = callLlm(query, final_text_content_for_llm)
+def retrieve_from_chroma(message, history):
+    print(f"will retrieve for query: {message}")
+    relevant_docs_from_vectorstore = extract_documents_from_vectorstore(message)
+    if not relevant_docs_from_vectorstore:
+        return "Nothing relevant found"     
+    reranked_order = call_llm_for_reranking(message, relevant_docs_from_vectorstore)
+    final_text_content_for_llm = get_content_from_reranked_documents(reranked_order, relevant_docs_from_vectorstore)
+    llm_response = call_llm(message, final_text_content_for_llm, history)
     
     return llm_response
     
@@ -53,92 +53,41 @@ if __name__ == "__main__":
             gr.Interface(process_file, gr.File(), gr.Textbox())
             
         with gr.Row():
-            gr.Interface(retrieve_from_chroma, gr.Textbox(), gr.Textbox())
+            gr.ChatInterface(
+                retrieve_from_chroma,
+                title="RAG Query Assistant",
+                description="Ask questions about the uploaded document. Conversation history is maintained."
+            )
     demo.launch()
-    # interface = gr.Interface(process_file, gr.File(), gr.Textbox())
-    # interface.launch(inbrowser=False)
+
+'''
+ISSUES TO FIX:
+
+the code currently fails when you upload a resume and ask, when did the person <Person_name> win an award
+because the retrieved document does not have the name of the person: 
+
+Document: Awards and Certificates
+• Annual Champion Award (2024) – Recognized for exceptional ownership and delivery of high-impact engi-
+neering solutions.
+Score: 0.7068051695823669
+
+if the chunk size was big enough, we would have passed the person's name in the chunk and llm would have been able to answer the question.
+
+FIX: 
+call llm with the first 2000 characters of the document to get information about the document context, 
+like who it is about or what is talks about. 
+then, when passing the final text content to llm for response generation, include this context information.
+so eg: first we pass the first 2000 characters of my resume to get context, and then in the final system prompt, we tell the llm that this document is about mayur. 
+
+but this breaks when there's one big pdf having 10 resumes and we ask a question about the last one.
+
+the better way is to call llm per page of the pdf, extract the document metadata and add it per chunk.
+then when we are passing the chunks to the llm, we also pass the chunk metadata
+so that if i ask what awards did mayur win, and retriever includes the award related info for john smith and
+alice as well, the llm knows that it should only include the awards that belong to mayur in the final response. 
 
 
-    ###
-    ###
-    # total length of content: 1564 it proof file text
-    # Vector store created with 86 documents for 86 chunks
-    # chunk size = 0.02 * 1564 = 31.28
-    
-# will retrieve for query: what is the minimum rent required per month to upload a rental agreement copy?
-# Loading weights: 100%|█████████████████████████████████████████████████████████████| 103/103 [00:00<00:00, 3821.57it/s]
-# BertModel LOAD REPORT from: sentence-transformers/all-MiniLM-L6-v2
-# Key                     | Status     |  | 
-# ------------------------+------------+--+-
-# embeddings.position_ids | UNEXPECTED |  | 
-
-# Notes:
-# - UNEXPECTED:   can be ignored when loading from different task/architecture; not ok if you expect identical arch.
-# Retrieved 10 documents
-# Document: submitting the proofs for previous employer income.  
-  
-# • Kindly note Rental agreement copy for the current FY is mandatory if you are submitting rent receipts 
-# more than 8333/- per month as investment proof to claim HRA exemption, along with rent receipt.
-# Score: 0.7815808057785034
-
-# Document: more than 8333/- per month as investment proof to claim HRA exemption, along with rent receipt.   
-  
-# • Please do not upload any password protected/ encrypted files as IT proofs. It will not be considered as 
-# valid proofs & gets rejected.
-# Score: 0.93980473279953
-
-# Document: • Please do not upload any password protected/ encrypted files as IT proofs. It will not be considered as 
-# valid proofs & gets rejected.   
-  
-# • Only valid investment proofs that are submitted on or before the cut-off date will be considered while
-# Score: 1.2965261936187744
-
-# Document: Key Points to Remember:  
-  
-# • All supporting documents that are uploaded should be clearly visible. Documents should neither be 
-# tampered with digitally nor should be manipulated in any way.   
-  
-# • Save your drafts regularly until the final submission. After uploading all the proofs, download Form
-# Score: 1.3946863412857056
-
-# Document: • Save your drafts regularly until the final submission. After uploading all the proofs, download Form  
-# 12BB, review and print the generated form, sign, scan and upload it under Form 12BB upload option.  
-# This is a Mandatory step.
-# Score: 1.4048869609832764
-
-# Document: 12BB, review and print the generated form, sign, scan and upload it under Form 12BB upload option.  
-# This is a Mandatory step.   
-  
-# • Please use the future declaration form, which is available under document library, for the investments
-# Score: 1.4080078601837158
-
-# Document: This is a Mandatory step.   
-  
-# • Please use the future declaration form, which is available under document library, for the investments 
-# like 80D/LIC/ULIP/80CCC/ELSS/Tuition Fees falling post tax proof collection timelines by submitting 
-# along with previous FY paid receipt.
-# Score: 1.5292913913726807
-
-# Document: like 80D/LIC/ULIP/80CCC/ELSS/Tuition Fees falling post tax proof collection timelines by submitting 
-# along with previous FY paid receipt.   
-  
-# • Those who have joined after 1st Apr 2025, please refer the FAQ’s under Tax Proof Submission Page for 
-# submitting the proofs for previous employer income.
-# Score: 1.5634448528289795
-
-# Document: calculating the income tax for Jan, Feb & Mar 2026. However, a separate window will be opened to 
-# upload the rejected proofs or insufficiency of documents in MyPay portal during Feb first week.  A 
-# separate communication will be shared during that period.
-# Score: 1.576879620552063
-
-# Document: valid proofs & gets rejected.   
-  
-# • Only valid investment proofs that are submitted on or before the cut-off date will be considered while 
-# calculating the income tax for Jan, Feb & Mar 2026. However, a separate window will be opened to
-# Score: 1.6037278175354004
-
-# demain - check why the best doc in the list has a low score
-
-
-    ###
-    ###
+Also, currently, we are not handling history of the user's queries. 
+eg: what skills is mayur proficient in? 
+when did he win the award? //<-- this one fails because the llm doesn't know who "he" is
+'''
